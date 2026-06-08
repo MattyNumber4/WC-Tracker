@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Cup 2026 — Team Hub</title>
+<style>
+:root {
+  --bg:#0a0e1a; --bg2:#111827; --bg3:#1a2235; --bg4:#0f1623;
+  --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.15);
+  --text:#f0f4ff; --text2:#8b9abf; --text3:#556080;
+  --gold:#e8a020; --gold2:#ffd166;
+  --green:#22c55e; --red:#ef4444; --yellow:#eab308; --blue:#3b82f6;
+  font-family:'Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* SETUP */
+#setup-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#1a2a4a 0%,var(--bg) 70%);}
+.setup-card{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:40px 48px;max-width:500px;width:100%;text-align:center;}
+.setup-card .trophy{font-size:52px;margin-bottom:16px;display:block;}
+.setup-card h1{font-size:26px;font-weight:700;margin-bottom:6px;}
+.setup-card p{color:var(--text2);font-size:14px;margin-bottom:28px;line-height:1.6;}
+.setup-card input{width:100%;padding:12px 16px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:14px;font-family:monospace;margin-bottom:8px;outline:none;}
+.setup-card input:focus{border-color:var(--gold);}
+.remember-row{display:flex;align-items:center;gap:8px;justify-content:center;margin-bottom:16px;font-size:13px;color:var(--text2);cursor:pointer;}
+.remember-row input[type=checkbox]{accent-color:var(--gold);width:15px;height:15px;cursor:pointer;}
+.setup-card button{width:100%;padding:13px;background:var(--gold);border:none;border-radius:8px;color:#0a0e1a;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:16px;}
+.setup-card button:hover{background:var(--gold2);}
+.setup-card .hint{font-size:12px;color:var(--text3);}
+.setup-card .hint a{color:var(--gold);text-decoration:none;}
+#setup-error{color:var(--red);font-size:13px;margin-bottom:10px;display:none;background:rgba(239,68,68,0.1);padding:8px 12px;border-radius:6px;}
+
+/* HEADER */
+#app{display:none;}
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:16px;height:58px;position:sticky;top:0;z-index:50;}
+.header-logo{font-size:22px;font-weight:800;letter-spacing:-0.5px;}
+.header-logo span{color:var(--gold);}
+.header-nav{display:flex;gap:4px;margin-left:auto;}
+.nav-btn{padding:6px 14px;border-radius:6px;border:none;background:transparent;color:var(--text2);font-size:13px;cursor:pointer;font-weight:500;}
+.nav-btn:hover{background:var(--bg3);color:var(--text);}
+.nav-btn.active{background:var(--bg3);color:var(--gold);}
+.api-status{font-size:11px;color:var(--text3);display:flex;align-items:center;gap:5px;margin-left:16px;}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);}
+.status-dot.loading{background:var(--yellow);animation:pulse 1s infinite;}
+.status-dot.error{background:var(--red);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+/* LAYOUT */
+.main{max-width:1280px;margin:0 auto;padding:24px 20px;}
+.section{display:none;}
+.section.active{display:block;}
+
+/* STANDINGS */
+.groups-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px;}
+.group-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.group-card-header{background:var(--bg3);padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);}
+.group-letter{width:32px;height:32px;border-radius:8px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#0a0e1a;}
+.group-card-header span{font-weight:600;font-size:14px;}
+.standings-table{width:100%;border-collapse:collapse;}
+.standings-table th{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;padding:8px 16px 6px;text-align:left;font-weight:500;}
+.standings-table th:not(:first-child){text-align:center;}
+.standings-table td{padding:9px 16px;font-size:13px;border-top:1px solid var(--border);}
+.standings-table td:not(:first-child){text-align:center;color:var(--text2);}
+.team-cell{display:flex;align-items:center;gap:8px;cursor:pointer;}
+.team-cell:hover .team-cell-name{color:var(--gold);}
+.team-logo{width:22px;height:22px;object-fit:contain;}
+.team-cell-name{font-weight:500;font-size:13px;}
+.pos-badge{width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;margin-right:2px;}
+.pos-q{background:rgba(34,197,94,0.15);color:var(--green);}
+.pos-pq{background:rgba(59,130,246,0.15);color:var(--blue);}
+.pos-out{background:rgba(255,255,255,0.05);color:var(--text3);}
+.form-dots{display:flex;gap:3px;}
+.form-dot{width:8px;height:8px;border-radius:50%;}
+.form-w{background:var(--green);} .form-d{background:var(--yellow);} .form-l{background:var(--red);}
+
+/* FIXTURES */
+.fixtures-toolbar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center;}
+.fixtures-toolbar select,.fixtures-toolbar input{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;color:var(--text);padding:8px 12px;font-size:13px;outline:none;}
+.fixtures-toolbar select:focus,.fixtures-toolbar input:focus{border-color:var(--gold);}
+.fixtures-list{display:flex;flex-direction:column;gap:10px;}
+.fixture-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;cursor:pointer;transition:border-color 0.15s;}
+.fixture-card:hover{border-color:var(--border2);}
+.fixture-card.expanded{border-color:var(--gold);}
+.fixture-top{display:flex;align-items:center;gap:12px;}
+.fixture-date{font-size:11px;color:var(--text3);min-width:90px;}
+.fixture-teams{display:flex;align-items:center;gap:10px;flex:1;}
+.fixture-team{display:flex;align-items:center;gap:7px;}
+.fixture-team-name{font-size:14px;font-weight:500;}
+.fixture-score{font-size:20px;font-weight:800;padding:2px 14px;background:var(--bg3);border-radius:6px;min-width:70px;text-align:center;letter-spacing:2px;}
+.fixture-score.ns{font-size:13px;color:var(--text2);}
+.fixture-badge{font-size:10px;padding:3px 8px;border-radius:4px;font-weight:600;margin-left:auto;white-space:nowrap;}
+.badge-live{background:rgba(239,68,68,0.15);color:var(--red);}
+.badge-ft{background:rgba(255,255,255,0.05);color:var(--text3);}
+.badge-ns{background:rgba(59,130,246,0.1);color:var(--blue);}
+.fixture-detail{margin-top:14px;padding-top:14px;border-top:1px solid var(--border);}
+.detail-tabs{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap;}
+.detail-tab{padding:5px 12px;font-size:12px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;}
+.detail-tab.active{background:var(--bg3);color:var(--text);border-color:var(--border2);}
+.events-list{display:flex;flex-direction:column;gap:6px;}
+.event-item{display:flex;align-items:center;gap:10px;padding:7px 10px;background:var(--bg3);border-radius:6px;}
+.event-min{font-size:12px;color:var(--gold);min-width:36px;font-weight:600;}
+.event-icon{font-size:15px;min-width:20px;text-align:center;}
+.event-text{font-size:13px;}
+.lineups-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+@media(max-width:600px){.lineups-grid{grid-template-columns:1fr;}}
+.lineup-team-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+.lineup-formation{font-size:20px;font-weight:800;color:var(--gold);margin-left:auto;}
+.player-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.player-row:last-child{border-bottom:none;}
+.player-num{color:var(--text3);min-width:24px;font-size:12px;}
+.player-name{flex:1;}
+.player-pos-badge{font-size:10px;color:var(--text3);background:var(--bg3);padding:2px 5px;border-radius:4px;}
+.stats-grid{display:flex;flex-direction:column;gap:10px;}
+.stat-row{display:flex;align-items:center;gap:8px;}
+.stat-val{min-width:38px;font-weight:600;font-size:14px;}
+.stat-val.home{text-align:right;}
+.stat-val.away{text-align:left;}
+.stat-label{font-size:11px;color:var(--text3);min-width:150px;text-align:center;}
+.stat-bar-wrap{flex:1;display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--bg3);}
+.stat-bar-h{background:var(--gold);} .stat-bar-a{background:var(--blue);margin-left:auto;}
+
+/* SCORERS */
+.scorers-list{display:flex;flex-direction:column;gap:6px;}
+.scorer-row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;}
+.scorer-rank{font-size:16px;font-weight:800;color:var(--gold);min-width:28px;}
+.scorer-photo{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--bg3);}
+.scorer-info{flex:1;}
+.scorer-info .name{font-size:14px;font-weight:600;}
+.scorer-info .team{font-size:12px;color:var(--text2);}
+.scorer-goals{font-size:22px;font-weight:800;color:var(--gold);}
+.scorer-sub{font-size:12px;color:var(--text3);text-align:right;}
+
+/* TEAM VIEW */
+#team-view{display:none;}
+.team-hero{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:24px 28px;margin-bottom:20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;}
+.team-hero-logo{width:72px;height:72px;object-fit:contain;}
+.team-hero-info h1{font-size:26px;font-weight:800;margin-bottom:4px;}
+.team-hero-info p{font-size:13px;color:var(--text2);}
+.team-hero-stats{margin-left:auto;display:flex;gap:20px;}
+.hero-stat{text-align:center;}
+.hero-stat .val{font-size:26px;font-weight:800;color:var(--gold);}
+.hero-stat .lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;}
+.back-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-size:13px;cursor:pointer;margin-bottom:16px;}
+.back-btn:hover{border-color:var(--border2);color:var(--text);}
+
+/* TEAM PROFILE TABS */
+.profile-tabs{display:flex;gap:4px;margin-bottom:20px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:12px;}
+.profile-tab{padding:7px 16px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--text2);font-size:13px;cursor:pointer;font-weight:500;}
+.profile-tab:hover{background:var(--bg3);color:var(--text);}
+.profile-tab.active{background:var(--bg3);color:var(--gold);border-color:var(--border2);}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.card h3{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px;font-weight:500;}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:640px){.two-col{grid-template-columns:1fr;}}
+
+/* SQUAD */
+.squad-list{display:flex;flex-direction:column;gap:2px;max-height:420px;overflow-y:auto;}
+.squad-player{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:6px;font-size:13px;}
+.squad-player:hover{background:var(--bg3);}
+.squad-player img{width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--bg3);}
+.pos-tag{font-size:10px;font-weight:700;min-width:30px;text-align:center;padding:2px 4px;border-radius:4px;}
+.pos-gk{background:rgba(234,179,8,0.15);color:var(--yellow);}
+.pos-df{background:rgba(34,197,94,0.12);color:var(--green);}
+.pos-mf{background:rgba(59,130,246,0.12);color:var(--blue);}
+.pos-fw{background:rgba(239,68,68,0.12);color:var(--red);}
+.sq-name{flex:1;font-weight:500;}
+.sq-meta{font-size:11px;color:var(--text3);}
+.sq-num{color:var(--text3);font-size:12px;min-width:20px;}
+
+/* MANAGER */
+.manager-card{display:flex;gap:16px;align-items:flex-start;}
+.manager-photo{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--bg3);flex-shrink:0;}
+.manager-info h4{font-size:17px;font-weight:700;margin-bottom:4px;}
+.manager-info p{font-size:13px;color:var(--text2);margin-bottom:3px;}
+.manager-career{margin-top:12px;}
+.career-row{display:flex;gap:10px;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border);color:var(--text2);}
+.career-row:last-child{border-bottom:none;}
+.career-club{flex:1;font-weight:500;color:var(--text);}
+.career-years{color:var(--text3);}
+
+/* QUALIFYING */
+.qual-match{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer;}
+.qual-match:last-child{border-bottom:none;}
+.qual-match:hover{background:var(--bg3);margin:0 -8px;padding:8px;border-radius:6px;}
+.qual-date{font-size:11px;color:var(--text3);min-width:72px;}
+.qual-home{flex:1;text-align:right;font-weight:500;}
+.qual-score{padding:2px 10px;background:var(--bg3);border-radius:5px;font-weight:700;font-size:13px;min-width:56px;text-align:center;}
+.qual-away{flex:1;font-weight:500;}
+.qual-badge{font-size:10px;padding:2px 6px;border-radius:4px;}
+.qual-h{background:rgba(34,197,94,0.12);color:var(--green);}
+.qual-a{background:rgba(59,130,246,0.1);color:var(--blue);}
+.qual-n{background:rgba(255,255,255,0.05);color:var(--text3);}
+.result-w{color:var(--green);}
+.result-d{color:var(--yellow);}
+.result-l{color:var(--red);}
+
+/* FRIENDLIES */
+.friendly-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.friendly-row:last-child{border-bottom:none;}
+
+/* UTILITY */
+.loading-state{display:flex;align-items:center;justify-content:center;min-height:140px;color:var(--text3);font-size:14px;flex-direction:column;gap:10px;}
+.spinner{width:24px;height:24px;border:2px solid var(--border2);border-top-color:var(--gold);border-radius:50%;animation:spin 0.7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.empty-state{padding:32px;text-align:center;color:var(--text3);font-size:13px;}
+.pill{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600;}
+.section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.section-hdr h2{font-size:20px;font-weight:700;}
+.section-hdr p{font-size:13px;color:var(--text2);margin-top:3px;}
+.refresh-btn{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;color:var(--text2);padding:7px 13px;font-size:13px;cursor:pointer;}
+.refresh-btn:hover{color:var(--text);}
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup-screen">
+  <div class="setup-card">
+    <span class="trophy">🏆</span>
+    <h1>World Cup 2026 Hub</h1>
+    <p>Enter your API-Football key to load live standings, fixtures, lineups, squads, qualifying data, manager profiles and more.</p>
+    <div id="setup-error"></div>
+    <input type="text" id="api-key-input" placeholder="Your x-apisports-key" autocomplete="off" />
+    <label class="remember-row">
+      <input type="checkbox" id="remember-key" /> Remember key in this browser
+    </label>
+    <button onclick="initApp()">Connect &amp; Load →</button>
+    <p class="hint">Get a free key at <a href="https://dashboard.api-football.com" target="_blank">dashboard.api-football.com</a></p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <div class="header-logo">WC<span>2026</span></div>
+    <nav class="header-nav">
+      <button class="nav-btn active" onclick="showSection('standings')">Standings</button>
+      <button class="nav-btn" onclick="showSection('fixtures')">Fixtures</button>
+      <button class="nav-btn" onclick="showSection('scorers')">Top Scorers</button>
+    </nav>
+    <div class="api-status">
+      <div class="status-dot loading" id="status-dot"></div>
+      <span id="status-text">Loading…</span>
+    </div>
+  </header>
+
+  <div class="main">
+
+    <!-- STANDINGS -->
+    <div class="section active" id="section-standings">
+      <div class="section-hdr">
+        <div><h2>Group Standings</h2><p>Groups A–L · Click any team for full profile</p></div>
+        <button class="refresh-btn" onclick="refreshData()">↻ Refresh</button>
+      </div>
+      <div id="standings-loading" class="loading-state"><div class="spinner"></div><span>Loading standings…</span></div>
+      <div class="groups-grid" id="groups-grid" style="display:none;"></div>
+    </div>
+
+    <!-- FIXTURES -->
+    <div class="section" id="section-fixtures">
+      <div class="section-hdr">
+        <div><h2>Fixtures &amp; Results</h2><p>All 104 matches · click any fixture for lineups, events &amp; stats</p></div>
+      </div>
+      <div class="fixtures-toolbar">
+        <select id="fixture-round-filter" onchange="renderFixtures()"><option value="">All rounds</option></select>
+        <select id="fixture-status-filter" onchange="renderFixtures()">
+          <option value="">All statuses</option>
+          <option value="FT">Finished</option>
+          <option value="LIVE">Live</option>
+          <option value="NS">Not started</option>
+        </select>
+        <input type="text" id="fixture-search" placeholder="Search team…" oninput="renderFixtures()" style="width:180px;" />
+      </div>
+      <div id="fixtures-loading" class="loading-state"><div class="spinner"></div><span>Loading fixtures…</span></div>
+      <div class="fixtures-list" id="fixtures-list" style="display:none;"></div>
+    </div>
+
+    <!-- TOP SCORERS -->
+    <div class="section" id="section-scorers">
+      <div class="section-hdr"><div><h2>Top Scorers</h2><p>Goals at the 2026 World Cup</p></div></div>
+      <div id="scorers-loading" class="loading-state"><div class="spinner"></div><span>Loading scorers…</span></div>
+      <div class="scorers-list" id="scorers-list" style="display:none;"></div>
+    </div>
+
+    <!-- TEAM PROFILE (overlays sections) -->
+    <div id="team-view">
+      <button class="back-btn" onclick="closeTeamView()">← Back</button>
+      <div class="team-hero" id="team-hero"></div>
+      <div class="profile-tabs" id="profile-tabs">
+        <button class="profile-tab active" onclick="switchProfileTab('overview',this)">Overview</button>
+        <button class="profile-tab" onclick="switchProfileTab('squad',this)">Squad</button>
+        <button class="profile-tab" onclick="switchProfileTab('manager',this)">Manager</button>
+        <button class="profile-tab" onclick="switchProfileTab('qualifying',this)">Qualifying</button>
+        <button class="profile-tab" onclick="switchProfileTab('friendlies',this)">Friendlies</button>
+        <button class="profile-tab" onclick="switchProfileTab('wc-fixtures',this)">WC Fixtures</button>
+      </div>
+      <div id="tab-overview"></div>
+      <div id="tab-squad" style="display:none;"></div>
+      <div id="tab-manager" style="display:none;"></div>
+      <div id="tab-qualifying" style="display:none;"></div>
+      <div id="tab-friendlies" style="display:none;"></div>
+      <div id="tab-wc-fixtures" style="display:none;"></div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// Global error handler — catches any JS parse/runtime errors
+window.onerror = function(msg, src, line, col, err) {
+  console.error('WC2026 JS Error:', msg, 'at line', line, col, err);
+  const errEl = document.getElementById('setup-error');
+  if (errEl && document.getElementById('setup-screen').style.display !== 'none') {
+    errEl.textContent = 'Page error: ' + msg + ' (line ' + line + ')';
+    errEl.style.display = 'block';
+  }
+};
+
+const BASE = 'https://v3.football.api-sports.io';
+const LEAGUE = 1, SEASON = 2026;
+// Qualifying league IDs per confederation (API-Football v3)
+const QUAL_LEAGUES = {
+  UEFA: 32, CONMEBOL: 29, CAF: 30, AFC: 31, CONCACAF: 33, OFC: 34
+};
+const CONF_SEASON = { UEFA: 2025, CONMEBOL: 2025, CAF: 2024, AFC: 2025, CONCACAF: 2024, OFC: 2024 };
+
+let API_KEY = '';
+let allFixtures = [], allStandings = [], allTeams = [], rounds = [];
+let fixtureDetailCache = {}, teamDataCache = {};
+let currentTeamId = null, currentTeamConf = null;
+
+// Static group map — IDs are API-Football v3 national team IDs
+// Logos will be overridden by real API data once loaded; these are fallbacks
+const LOGO = id => `https://media.api-sports.io/football/teams/${id}.png`;
+const STATIC_GROUPS = {
+  A:[
+    {name:'Mexico',                 conf:'CONCACAF', id:16},
+    {name:'South Korea',            conf:'AFC',      id:48},
+    {name:'South Africa',           conf:'CAF',      id:50},
+    {name:'Czechia',                conf:'UEFA',     id:24},
+  ],
+  B:[
+    {name:'Canada',                  conf:'CONCACAF', id:94},
+    {name:'Switzerland',             conf:'UEFA',     id:15},
+    {name:'Qatar',                   conf:'AFC',      id:160},
+    {name:'Bosnia and Herzegovina',  conf:'UEFA',     id:21},
+  ],
+  C:[
+    {name:'Brazil',      conf:'CONMEBOL', id:6},
+    {name:'Morocco',     conf:'CAF',      id:32},
+    {name:'Scotland',    conf:'UEFA',     id:1178},
+    {name:'New Zealand', conf:'OFC',      id:1228},
+  ],
+  D:[
+    {name:'United States', conf:'CONCACAF', id:2},
+    {name:'Paraguay',      conf:'CONMEBOL', id:131},
+    {name:'Australia',     conf:'AFC',      id:25},
+    {name:'Türkiye',       conf:'UEFA',     id:23},
+  ],
+  E:[
+    {name:'Germany',     conf:'UEFA',     id:25},
+    {name:'Ivory Coast', conf:'CAF',      id:43},
+    {name:'Ecuador',     conf:'CONMEBOL', id:55},
+    {name:'Haiti',       conf:'CONCACAF', id:503},
+  ],
+  F:[
+    {name:'Netherlands', conf:'UEFA', id:1},
+    {name:'Japan',       conf:'AFC',  id:35},
+    {name:'Sweden',      conf:'UEFA', id:13},
+    {name:'Tunisia',     conf:'CAF',  id:202},
+  ],
+  G:[
+    {name:'Belgium',    conf:'UEFA', id:1},
+    {name:'Egypt',      conf:'CAF',  id:34},
+    {name:'Iran',       conf:'AFC',  id:45},
+    {name:'Uzbekistan', conf:'AFC',  id:6417},
+  ],
+  H:[
+    {name:'Spain',        conf:'UEFA',     id:9},
+    {name:'Uruguay',      conf:'CONMEBOL', id:27},
+    {name:'Saudi Arabia', conf:'AFC',      id:152},
+    {name:'Curaçao',      conf:'CONCACAF', id:4328},
+  ],
+  I:[
+    {name:'France',  conf:'UEFA', id:2},
+    {name:'Norway',  conf:'UEFA', id:1530},
+    {name:'Senegal', conf:'CAF',  id:71},
+    {name:'Iraq',    conf:'AFC',  id:163},
+  ],
+  J:[
+    {name:'Argentina', conf:'CONMEBOL', id:26},
+    {name:'Austria',   conf:'UEFA',     id:22},
+    {name:'Algeria',   conf:'CAF',      id:46},
+    {name:'Jordan',    conf:'AFC',      id:164},
+  ],
+  K:[
+    {name:'Portugal',   conf:'UEFA',     id:27},
+    {name:'Colombia',   conf:'CONMEBOL', id:56},
+    {name:'DR Congo',   conf:'CAF',      id:1041},
+    {name:'Cape Verde', conf:'CAF',      id:6016},
+  ],
+  L:[
+    {name:'England',  conf:'UEFA',     id:10},
+    {name:'Croatia',  conf:'UEFA',     id:3},
+    {name:'Ghana',    conf:'CAF',      id:8},
+    {name:'Panama',   conf:'CONCACAF', id:504},
+  ],
+};
+
+// After data loads, patch STATIC_GROUPS with real IDs from API
+function patchStaticGroupsFromAPI() {
+  if (!allTeams.length && !allFixtures.length) return;
+  const lookup = buildTeamLookup();
+  Object.values(STATIC_GROUPS).forEach(group => {
+    group.forEach(t => {
+      const found = resolveTeam(t.name, lookup);
+      if (found?.id) { t.id = found.id; t.logo = found.logo; }
+    });
+  });
+  console.log('WC2026: patched STATIC_GROUPS with real API IDs');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+window.onload = () => {
+  const saved = localStorage.getItem('wc2026_key');
+  if (saved) { document.getElementById('api-key-input').value = saved; document.getElementById('remember-key').checked = true; }
+};
+
+async function initApp() {
+  const btn = document.querySelector('.setup-card button');
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key) { showSetupError('Please enter your API key.'); return; }
+
+  // Show loading state on button
+  btn.textContent = 'Connecting…';
+  btn.disabled = true;
+  document.getElementById('setup-error').style.display = 'none';
+
+  API_KEY = key;
+
+  try {
+    console.log('WC2026: Testing API connection…');
+    const r = await apiFetch('/timezone');
+    console.log('WC2026: API response:', r);
+    if (r.errors && Object.keys(r.errors).length > 0) {
+      console.error('WC2026: API key error:', r.errors);
+      throw new Error('Invalid API key: ' + JSON.stringify(r.errors));
+    }
+  } catch(e) {
+    console.error('WC2026: Connection failed:', e);
+    showSetupError('Could not connect: ' + e.message + ' — check your key and internet connection.');
+    btn.textContent = 'Connect & Load →';
+    btn.disabled = false;
+    return;
+  }
+
+  if (document.getElementById('remember-key').checked) localStorage.setItem('wc2026_key', key);
+  else localStorage.removeItem('wc2026_key');
+
+  btn.textContent = 'Loading…';
+  console.log('WC2026: Connection OK, loading app…');
+
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  refreshData();
+}
+
+function showSetupError(msg) {
+  const el = document.getElementById('setup-error');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+// ── API ───────────────────────────────────────────────────────────────────
+async function apiFetch(path) {
+  const res = await fetch(`${BASE}${path}`, { method:'GET', headers:{'x-apisports-key':API_KEY} });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+// ── DATA LOAD ─────────────────────────────────────────────────────────────
+async function refreshData() {
+  setStatus('loading','Refreshing…');
+  try {
+    console.log('WC2026: Loading data…');
+    await Promise.all([loadTeams(), loadStandings(), loadFixtures(), loadRounds()]);
+    loadScorers();
+    setStatus('ok','Live');
+    console.log('WC2026: Data loaded. Teams:', allTeams.length, 'Fixtures:', allFixtures.length);
+  } catch(e) {
+    console.error('WC2026: Data load error:', e);
+    setStatus('error', 'Error — see console');
+  }
+}
+
+async function loadTeams() {
+  try {
+    const d = await apiFetch(`/teams?league=${LEAGUE}&season=${SEASON}`);
+    allTeams = d.response || [];
+    console.log('WC2026: loadTeams got', allTeams.length, 'teams');
+  } catch(e) {
+    console.warn('WC2026: /teams endpoint failed, will extract from fixtures');
+    allTeams = [];
+  }
+}
+
+function extractTeamsFromFixtures() {
+  // Build allTeams-compatible array from fixture data
+  const seen = {};
+  allFixtures.forEach(f => {
+    [f.teams.home, f.teams.away].forEach(t => {
+      if (!seen[t.id]) {
+        seen[t.id] = { team: t };
+      }
+    });
+  });
+  return Object.values(seen);
+}
+
+async function loadStandings() {
+  const d = await apiFetch(`/standings?league=${LEAGUE}&season=${SEASON}`);
+  allStandings = d.response?.[0]?.league?.standings || [];
+  renderStandings();
+}
+
+async function loadFixtures() {
+  const d = await apiFetch(`/fixtures?league=${LEAGUE}&season=${SEASON}`);
+  allFixtures = d.response || [];
+  console.log('WC2026: loadFixtures got', allFixtures.length, 'fixtures');
+  // Populate allTeams from fixtures if the /teams endpoint returned nothing
+  if (allTeams.length === 0 && allFixtures.length > 0) {
+    allTeams = extractTeamsFromFixtures();
+    console.log('WC2026: extracted', allTeams.length, 'teams from fixtures');
+  }
+  // Patch static groups with real IDs now that we have fixture data
+  patchStaticGroupsFromAPI();
+  renderStandings();
+  renderFixtures();
+}
+
+async function loadRounds() {
+  const d = await apiFetch(`/fixtures/rounds?league=${LEAGUE}&season=${SEASON}`);
+  rounds = d.response || [];
+  const sel = document.getElementById('fixture-round-filter');
+  sel.innerHTML = '<option value="">All rounds</option>';
+  rounds.forEach(r => { const o = document.createElement('option'); o.value=r; o.textContent=r; sel.appendChild(o); });
+}
+
+async function loadScorers() {
+  const d = await apiFetch(`/players/topscorers?league=${LEAGUE}&season=${SEASON}`);
+  const scorers = d.response || [];
+  const el = document.getElementById('scorers-list');
+  if (!scorers.length) { el.innerHTML = '<div class="empty-state">No scorer data yet — check back after matches begin.</div>'; }
+  else {
+    el.innerHTML = scorers.slice(0,25).map((s,i) => {
+      const p=s.player, st=s.statistics?.[0];
+      return `<div class="scorer-row">
+        <div class="scorer-rank">${i+1}</div>
+        <img class="scorer-photo" src="${p.photo}" onerror="this.style.opacity=0.3" />
+        <div class="scorer-info"><div class="name">${p.name}</div><div class="team">${st?.team?.name||''}</div></div>
+        <div><div class="scorer-goals">${st?.goals?.total||0}</div><div class="scorer-sub">${st?.goals?.assists||0} ast</div></div>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('scorers-loading').style.display='none';
+  el.style.display='flex';
+}
+
+// ── NAME ALIASES — maps our static group names to exact API team names ──────
+const NAME_ALIASES = {
+  'Bosnia and Herzegovina': ['Bosnia', 'Bosnia and Herzegovina'],
+  'Ivory Coast':            ["Ivory Coast", "Côte d'Ivoire", "Cote d'Ivoire"],
+  'DR Congo':               ['DR Congo', 'Congo DR', 'Democratic Republic of Congo'],
+  'Türkiye':                ['Türkiye', 'Turkey'],
+  'United States':          ['United States', 'USA', 'United States of America'],
+  'South Korea':            ['South Korea', 'Korea Republic', 'Korea South'],
+  'Curaçao':                ['Curaçao', 'Curacao'],
+  'Cape Verde':             ['Cape Verde', 'Cabo Verde'],
+};
+
+function buildTeamLookup() {
+  // Merge allTeams and fixture team data into one id+logo map keyed by lowercase name
+  const lookup = {}; // lowercase name -> {id, name, logo}
+  allTeams.forEach(t => { lookup[t.team.name.toLowerCase()] = t.team; });
+  allFixtures.forEach(f => {
+    [f.teams.home, f.teams.away].forEach(t => {
+      if (!lookup[t.name.toLowerCase()]) lookup[t.name.toLowerCase()] = t;
+    });
+  });
+  return lookup;
+}
+
+function resolveTeam(staticName, lookup) {
+  // 1. Exact match
+  if (lookup[staticName.toLowerCase()]) return lookup[staticName.toLowerCase()];
+  // 2. Alias map
+  const aliases = NAME_ALIASES[staticName] || [];
+  for (const alias of aliases) {
+    if (lookup[alias.toLowerCase()]) return lookup[alias.toLowerCase()];
+  }
+  // 3. Starts-with match on full lookup
+  const first = staticName.toLowerCase().split(' ')[0];
+  const found = Object.values(lookup).find(t => t.name.toLowerCase().startsWith(first));
+  return found || null;
+}
+
+// ── STANDINGS ─────────────────────────────────────────────────────────────
+function renderStandings() {
+  const el = document.getElementById('groups-grid');
+  document.getElementById('standings-loading').style.display='none';
+  el.style.display='grid';
+
+  const lookup = buildTeamLookup();
+
+  if (allStandings.length) {
+    // Tournament has started — show live standings
+    el.innerHTML = allStandings.map(group => {
+      const letter = (group[0]?.group||'').replace(/Group\s*/i,'').toUpperCase();
+      const rows = group.map((t,i) => {
+        const form = (t.form||'').split('').slice(-5).map(f=>`<div class="form-dot form-${f.toLowerCase()}"></div>`).join('');
+        const pc = i<2?'pos-q':i===2?'pos-pq':'pos-out';
+        return `<tr>
+          <td><div style="display:flex;align-items:center;gap:6px;">
+            <div class="pos-badge ${pc}">${i+1}</div>
+            <div class="team-cell" onclick="openTeamView(${t.team.id},'${esc(t.team.name)}','${t.team.logo}')">
+              <img class="team-logo" src="${t.team.logo}" onerror="this.style.opacity=0" />
+              <span class="team-cell-name">${t.team.name}</span>
+            </div>
+          </div></td>
+          <td>${t.all.played}</td><td>${t.all.win}</td><td>${t.all.draw}</td><td>${t.all.lose}</td>
+          <td>${t.all.goals.for}:${t.all.goals.against}</td>
+          <td style="font-weight:700;color:var(--text)">${t.points}</td>
+          <td><div class="form-dots">${form}</div></td>
+        </tr>`;
+      }).join('');
+      return `<div class="group-card">
+        <div class="group-card-header"><div class="group-letter">${letter}</div><span>Group ${letter}</span></div>
+        <table class="standings-table">
+          <thead><tr><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>G</th><th>Pts</th><th>Form</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+    }).join('');
+  } else {
+    // Pre-tournament — show all 48 teams grouped using static draw data + API team logos
+    el.innerHTML = Object.entries(STATIC_GROUPS).map(([letter, teams]) => {
+      const rows = teams.map((t, i) => {
+        // Use hardcoded id directly — also check lookup for any better match
+        let id = t.id, logo = LOGO(t.id), displayName = t.name;
+        const apiTeam = resolveTeam(t.name, lookup);
+        if (apiTeam?.id) { id = apiTeam.id; logo = apiTeam.logo || LOGO(apiTeam.id); displayName = apiTeam.name || t.name; }
+        const onclickVal = `openTeamView(${id},'${esc(displayName)}','${logo}')`;
+        return `<tr>
+          <td><div style="display:flex;align-items:center;gap:6px;">
+            <div class="pos-badge pos-out" style="font-size:9px;">${i+1}</div>
+            <div class="team-cell" onclick="${onclickVal}">
+              <img class="team-logo" src="${logo}" onerror="this.style.opacity=0.2" />
+              <span class="team-cell-name">${t.name}</span>
+              <span style="font-size:10px;color:var(--text3);margin-left:4px;">${t.conf}</span>
+            </div>
+          </div></td>
+          <td style="color:var(--text3);">—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td></td>
+        </tr>`;
+      }).join('');
+      return `<div class="group-card">
+        <div class="group-card-header"><div class="group-letter">${letter}</div><span>Group ${letter}</span></div>
+        <table class="standings-table">
+          <thead><tr><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>G</th><th>Pts</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ── FIXTURES ──────────────────────────────────────────────────────────────
+function renderFixtures() {
+  const rf = document.getElementById('fixture-round-filter').value;
+  const sf = document.getElementById('fixture-status-filter').value;
+  const qf = (document.getElementById('fixture-search')?.value||'').toLowerCase();
+  const LIVE_S = ['1H','HT','2H','ET','P','BT'];
+  const FT_S   = ['FT','AET','PEN'];
+  let fx = allFixtures;
+  if (rf) fx = fx.filter(f=>f.league.round===rf);
+  if (sf==='LIVE') fx=fx.filter(f=>LIVE_S.includes(f.fixture.status.short));
+  else if (sf==='FT') fx=fx.filter(f=>FT_S.includes(f.fixture.status.short));
+  else if (sf==='NS') fx=fx.filter(f=>f.fixture.status.short==='NS');
+  if (qf) fx=fx.filter(f=>f.teams.home.name.toLowerCase().includes(qf)||f.teams.away.name.toLowerCase().includes(qf));
+  fx=fx.sort((a,b)=>new Date(a.fixture.date)-new Date(b.fixture.date));
+  const el=document.getElementById('fixtures-list');
+  const loadingEl=document.getElementById('fixtures-loading');
+  if(loadingEl) loadingEl.style.display='none';
+  el.style.display='flex';
+  if (!allFixtures.length) {
+    el.innerHTML='<div class="empty-state">Fixtures are loading — if this persists, your API plan may not include match schedules yet. The full schedule should be available from June 11.</div>';
+    return;
+  }
+  if (!fx.length) { el.innerHTML='<div class="empty-state">No fixtures match your filter.</div>'; return; }
+  el.innerHTML = fx.map(f => {
+    const d=new Date(f.fixture.date);
+    const ds=d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    const ts=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+    const s=f.fixture.status.short;
+    const isLive=LIVE_S.includes(s), isFT=FT_S.includes(s), isNS=s==='NS';
+    let scoreHtml, badgeHtml;
+    if (isNS) { scoreHtml=`<div class="fixture-score ns">${ts}</div>`; badgeHtml=`<div class="fixture-badge badge-ns">Upcoming</div>`; }
+    else if (isLive) { scoreHtml=`<div class="fixture-score">${f.goals.home??0}–${f.goals.away??0}</div>`; badgeHtml=`<div class="fixture-badge badge-live">● LIVE ${f.fixture.status.elapsed||''}'</div>`; }
+    else { scoreHtml=`<div class="fixture-score">${f.goals.home??0}–${f.goals.away??0}</div>`; badgeHtml=`<div class="fixture-badge badge-ft">FT</div>`; }
+    return `<div class="fixture-card" onclick="toggleFixture(${f.fixture.id},this)">
+      <div class="fixture-top">
+        <div class="fixture-date">${ds}<br><span style="color:var(--text3);font-size:10px;">${f.league.round}</span></div>
+        <div class="fixture-teams">
+          <div class="fixture-team">
+            <img class="team-logo" src="${f.teams.home.logo}" onerror="this.style.opacity=0"/>
+            <span class="fixture-team-name">${f.teams.home.name}</span>
+          </div>
+          ${scoreHtml}
+          <div class="fixture-team" style="flex-direction:row-reverse;">
+            <img class="team-logo" src="${f.teams.away.logo}" onerror="this.style.opacity=0"/>
+            <span class="fixture-team-name">${f.teams.away.name}</span>
+          </div>
+        </div>
+        ${badgeHtml}
+      </div>
+      <div class="fixture-detail" id="fd-${f.fixture.id}" style="display:none;"></div>
+    </div>`;
+  }).join('');
+}
+
+async function toggleFixture(id, cardEl) {
+  const det = document.getElementById(`fd-${id}`);
+  if (det.style.display!=='none') { det.style.display='none'; cardEl.classList.remove('expanded'); return; }
+  det.style.display='block'; cardEl.classList.add('expanded');
+  if (fixtureDetailCache[id]) { renderFixtureDetail(id, fixtureDetailCache[id]); return; }
+  det.innerHTML='<div class="loading-state" style="min-height:80px"><div class="spinner"></div></div>';
+  try {
+    const [ev,lu,st] = await Promise.all([
+      apiFetch(`/fixtures/events?fixture=${id}`),
+      apiFetch(`/fixtures/lineups?fixture=${id}`),
+      apiFetch(`/fixtures/statistics?fixture=${id}`)
+    ]);
+    const detail = { events:ev.response||[], lineups:lu.response||[], statistics:st.response||[] };
+    fixtureDetailCache[id]=detail;
+    renderFixtureDetail(id,detail);
+  } catch(e) { det.innerHTML='<div class="empty-state" style="color:var(--red)">Could not load match detail.</div>'; }
+}
+
+function renderFixtureDetail(id, d) {
+  document.getElementById(`fd-${id}`).innerHTML=`
+    <div class="detail-tabs">
+      <button class="detail-tab active" onclick="switchDTab(${id},'ev',this)">Events</button>
+      <button class="detail-tab" onclick="switchDTab(${id},'lu',this)">Lineups</button>
+      <button class="detail-tab" onclick="switchDTab(${id},'st',this)">Stats</button>
+    </div>
+    <div id="dte-${id}">${buildEvents(d.events)}</div>
+    <div id="dtl-${id}" style="display:none;">${buildLineups(d.lineups)}</div>
+    <div id="dts-${id}" style="display:none;">${buildStats(d.statistics)}</div>`;
+}
+function switchDTab(id,tab,btn){
+  ['ev','lu','st'].forEach(t=>document.getElementById(`dt${t[0]}-${id}`).style.display=t===tab?'block':'none');
+  // fix: map tab->prefix
+  const map={ev:'dte',lu:'dtl',st:'dts'};
+  ['ev','lu','st'].forEach(t=>document.getElementById(`${map[t]}-${id}`).style.display=t===tab?'block':'none');
+  btn.closest('.detail-tabs').querySelectorAll('.detail-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function buildEvents(events) {
+  if (!events.length) return '<div class="empty-state" style="padding:16px">No events recorded yet.</div>';
+  return `<div class="events-list">${events.map(ev=>{
+    let icon='•';
+    let text=ev.player?.name||'';
+    let assist='';
+    if(ev.type==='Goal'){icon=ev.detail?.includes('Penalty')?'🎯':ev.detail?.includes('Own')?'⚫':'⚽';if(ev.assist?.name)assist=`<span style="color:var(--text2);font-size:12px;"> ↗ ${ev.assist.name}</span>`;}
+    else if(ev.type==='Card'){icon=ev.detail==='Red Card'||ev.detail==='Second Yellow Card'?'🟥':'🟨';}
+    else if(ev.type==='subst'){icon='🔄';text=`${ev.player?.name} <span style="color:var(--text3)">→ ${ev.assist?.name||''}</span>`;}
+    else if(ev.type==='Var'){icon='📺';}
+    return `<div class="event-item">
+      <div class="event-min">${ev.time?.elapsed||'?'}'${ev.time?.extra?'+'+ev.time.extra:''}</div>
+      <div class="event-icon">${icon}</div>
+      <div class="event-text"><span style="color:var(--text2);font-size:11px;">${ev.team?.name||''}</span> · ${text}${assist}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function buildLineups(lineups) {
+  if (!lineups.length) return '<div class="empty-state" style="padding:16px">Lineups not yet available.</div>';
+  return `<div class="lineups-grid">${lineups.map(lu=>{
+    const starters=(lu.startXI||[]).map(p=>p.player);
+    const subs=(lu.substitutes||[]).map(p=>p.player);
+    const row=p=>`<div class="player-row">
+      <span class="player-num">${p.number||''}</span>
+      <span class="player-name">${p.name}</span>
+      <span class="player-pos-badge">${p.pos||''}</span>
+    </div>`;
+    return `<div>
+      <div class="lineup-team-header">
+        <img src="${lu.team?.logo}" width="22" height="22" style="object-fit:contain" onerror="this.style.opacity=0"/>
+        <strong style="font-size:14px;">${lu.team?.name}</strong>
+        <span class="lineup-formation">${lu.formation||''}</span>
+      </div>
+      <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Starting XI</div>
+      ${starters.map(row).join('')}
+      <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 6px;">Substitutes</div>
+      ${subs.map(row).join('')}
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function buildStats(stats) {
+  if (!stats.length) return '<div class="empty-state" style="padding:16px">Statistics not yet available.</div>';
+  const h=stats[0], a=stats[1];
+  const toN=v=>{ if(v===null||v===undefined)return 0; if(typeof v==='string'&&v.endsWith('%'))return parseFloat(v); return parseFloat(v)||0; };
+  return `<div class="stats-grid">${(h.statistics||[]).map((hs,i)=>{
+    const av=a?.statistics?.[i]?.value;
+    const hn=toN(hs.value), an=toN(av), tot=hn+an;
+    const hp=tot?Math.round(hn/tot*100):50, ap=100-hp;
+    return `<div class="stat-row">
+      <div class="stat-val home">${hs.value??'-'}</div>
+      <div class="stat-bar-wrap"><div class="stat-bar-h" style="width:${hp}%"></div><div class="stat-bar-a" style="width:${ap}%"></div></div>
+      <div class="stat-val away">${av??'-'}</div>
+      <div class="stat-label">${hs.type}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+// ── TEAM PROFILE ──────────────────────────────────────────────────────────
+// Fallback: look up team by name from allTeams or fixtures, then open profile
+async function openTeamViewByName(name) {
+  // Check hardcoded STATIC_GROUPS first — always works
+  for (const group of Object.values(STATIC_GROUPS)) {
+    const t = group.find(x => x.name.toLowerCase() === name.toLowerCase());
+    if (t) { openTeamView(t.id, t.name, LOGO(t.id)); return; }
+  }
+  // Then try lookup
+  const lookup = buildTeamLookup();
+  const team = resolveTeam(name, lookup);
+  if (team?.id) { openTeamView(team.id, team.name, team.logo || LOGO(team.id)); return; }
+  // Last resort: API search
+  try {
+    const d = await apiFetch(`/teams?name=${encodeURIComponent(name)}&league=${LEAGUE}&season=${SEASON}`);
+    const t = d.response?.[0];
+    if (t) { openTeamView(t.team.id, t.team.name, t.team.logo); return; }
+  } catch(e) {}
+  alert(`Could not find team data for "${name}". Try hitting Refresh in the top right first.`);
+}
+// Confederation map (team name → conf) for qualifying lookup
+const TEAM_CONF = {
+  // UEFA
+  'France':'UEFA','Spain':'UEFA','England':'UEFA','Portugal':'UEFA','Germany':'UEFA',
+  'Netherlands':'UEFA','Belgium':'UEFA','Croatia':'UEFA','Switzerland':'UEFA','Austria':'UEFA',
+  'Sweden':'UEFA','Norway':'UEFA','Scotland':'UEFA','Czechia':'UEFA','Bosnia and Herzegovina':'UEFA',
+  'Türkiye':'UEFA','Turkey':'UEFA',
+  // CONMEBOL
+  'Brazil':'CONMEBOL','Argentina':'CONMEBOL','Colombia':'CONMEBOL','Uruguay':'CONMEBOL',
+  'Ecuador':'CONMEBOL','Paraguay':'CONMEBOL',
+  // CAF
+  'Morocco':'CAF','Senegal':'CAF','Egypt':'CAF','Algeria':'CAF','Ivory Coast':'CAF',
+  'Ghana':'CAF','Tunisia':'CAF','South Africa':'CAF','DR Congo':'CAF','Cape Verde':'CAF',
+  // AFC
+  'Japan':'AFC','South Korea':'AFC','Iran':'AFC','Australia':'AFC','Saudi Arabia':'AFC',
+  'Qatar':'AFC','Uzbekistan':'AFC','Iraq':'AFC','Jordan':'AFC',
+  // CONCACAF
+  'United States':'CONCACAF','Mexico':'CONCACAF','Canada':'CONCACAF',
+  'Panama':'CONCACAF','Haiti':'CONCACAF','Curaçao':'CONCACAF',
+  // OFC
+  'New Zealand':'OFC',
+};
+
+async function openTeamView(teamId, teamName, teamLogo) {
+  currentTeamId = teamId;
+  currentTeamConf = TEAM_CONF[teamName] || null;
+  // Hide sections, show team view
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('team-view').style.display='block';
+  // Reset tabs
+  switchProfileTab('overview', document.querySelector('.profile-tab'));
+  // Hero
+  let standing=null;
+  allStandings.forEach(g=>g.forEach(t=>{ if(t.team.id===teamId) standing=t; }));
+  document.getElementById('team-hero').innerHTML=`
+    <img class="team-hero-logo" src="${teamLogo}" onerror="this.src=''" />
+    <div class="team-hero-info">
+      <h1>${teamName}</h1>
+      <p>${standing?`Group ${standing.group} · ${standing.all.played} played · ${standing.points} pts`:'World Cup 2026'}</p>
+    </div>
+    ${standing?`<div class="team-hero-stats">
+      <div class="hero-stat"><div class="val">${standing.rank}</div><div class="lbl">Position</div></div>
+      <div class="hero-stat"><div class="val">${standing.points}</div><div class="lbl">Points</div></div>
+      <div class="hero-stat"><div class="val">${standing.goalsDiff>=0?'+':''}${standing.goalsDiff}</div><div class="lbl">GD</div></div>
+    </div>`:''}`;
+  // Load all tabs in background
+  renderOverviewTab(teamId, teamName, teamLogo, standing);
+  renderSquadTab(teamId);
+  renderManagerTab(teamId);
+  renderQualifyingTab(teamId, teamName);
+  renderFriendliesTab(teamId);
+  renderWCFixturesTab(teamId);
+}
+
+function closeTeamView() {
+  document.getElementById('team-view').style.display='none';
+  document.querySelectorAll('.section').forEach(s=>s.style.display='');
+  showSection('standings');
+}
+
+function switchProfileTab(name, btn) {
+  const tabs=['overview','squad','manager','qualifying','friendlies','wc-fixtures'];
+  tabs.forEach(t=>{ document.getElementById(`tab-${t}`).style.display=t===name?'block':'none'; });
+  document.querySelectorAll('.profile-tab').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
+
+// OVERVIEW TAB — summary of stats from all other tabs in one glance
+function renderOverviewTab(teamId, teamName, teamLogo, standing) {
+  const el=document.getElementById('tab-overview');
+  // Show WC group results + a quick stat summary; real data loads in dedicated tabs
+  el.innerHTML=`<div class="cards-grid">
+    <div class="card">
+      <h3>Tournament record</h3>
+      <div id="ov-wc-${teamId}" class="loading-state" style="min-height:80px"><div class="spinner"></div></div>
+    </div>
+    <div class="card">
+      <h3>Qualifying summary</h3>
+      <div id="ov-qual-${teamId}" class="loading-state" style="min-height:80px"><div class="spinner"></div></div>
+    </div>
+    <div class="card">
+      <h3>Top scorers in qualifying</h3>
+      <div id="ov-tsc-${teamId}" class="loading-state" style="min-height:80px"><div class="spinner"></div></div>
+    </div>
+    <div class="card">
+      <h3>Manager</h3>
+      <div id="ov-mgr-${teamId}" class="loading-state" style="min-height:80px"><div class="spinner"></div></div>
+    </div>
+  </div>`;
+
+  // WC record
+  apiFetch(`/fixtures?league=${LEAGUE}&season=${SEASON}&team=${teamId}`).then(d=>{
+    const fx=(d.response||[]).sort((a,b)=>new Date(a.fixture.date)-new Date(b.fixture.date));
+    const el2=document.getElementById(`ov-wc-${teamId}`);
+    if(!fx.length){el2.innerHTML='<div class="empty-state">No WC matches yet.</div>';return;}
+    const FT_S=['FT','AET','PEN'];
+    let w=0,d2=0,l=0,gf=0,ga=0;
+    fx.forEach(f=>{
+      if(!FT_S.includes(f.fixture.status.short))return;
+      const home=f.teams.home.id===teamId;
+      const ms=home?f.goals.home:f.goals.away, os=home?f.goals.away:f.goals.home;
+      gf+=ms||0;ga+=os||0;
+      if(ms>os)w++;else if(ms===os)d2++;else l++;
+    });
+    el2.innerHTML=`<div style="display:flex;gap:20px;margin-bottom:12px;">
+      <div class="hero-stat"><div class="val" style="font-size:20px;">${w}</div><div class="lbl">W</div></div>
+      <div class="hero-stat"><div class="val" style="font-size:20px;">${d2}</div><div class="lbl">D</div></div>
+      <div class="hero-stat"><div class="val" style="font-size:20px;">${l}</div><div class="lbl">L</div></div>
+      <div class="hero-stat"><div class="val" style="font-size:20px;">${gf}:${ga}</div><div class="lbl">Goals</div></div>
+    </div>
+    ${fx.slice(0,3).map(f=>{
+      const home=f.teams.home.id===teamId;
+      const opp=home?f.teams.away:f.teams.home;
+      const ms=home?f.goals.home:f.goals.away, os=home?f.goals.away:f.goals.home;
+      const FT=FT_S.includes(f.fixture.status.short);
+      const sc=FT?(ms>os?'result-w':ms<os?'result-l':'result-d'):'';
+      return `<div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:4px 0;">
+        <img src="${opp.logo}" width="16" height="16" style="object-fit:contain"/>
+        <span style="flex:1">${opp.name}</span>
+        <span class="${sc}" style="font-weight:700">${FT?`${ms??0}–${os??0}`:'–'}</span>
+      </div>`;
+    }).join('')}`;
+  }).catch(()=>{});
+
+  // Qualifying summary + top scorers via conf qualifying league
+  if(currentTeamConf) {
+    const qId=QUAL_LEAGUES[currentTeamConf];
+    const qSeason=CONF_SEASON[currentTeamConf];
+    apiFetch(`/players/topscorers?league=${qId}&season=${qSeason}&team=${teamId}`).then(d=>{
+      const sc=d.response||[];
+      const tscEl=document.getElementById(`ov-tsc-${teamId}`);
+      if(!sc.length){tscEl.innerHTML='<div class="empty-state">No data.</div>';return;}
+      tscEl.innerHTML=sc.slice(0,5).map((s,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px;">
+        <span style="color:var(--text3);min-width:16px;">${i+1}</span>
+        <img src="${s.player.photo}" width="24" height="24" style="border-radius:50%;object-fit:cover" onerror="this.style.opacity=0.3"/>
+        <span style="flex:1">${s.player.name}</span>
+        <span style="font-weight:700;color:var(--gold)">${s.statistics?.[0]?.goals?.total||0} ⚽</span>
+      </div>`).join('');
+    }).catch(()=>{ document.getElementById(`ov-tsc-${teamId}`).innerHTML='<div class="empty-state">Data unavailable.</div>'; });
+
+    apiFetch(`/fixtures?league=${qId}&season=${qSeason}&team=${teamId}`).then(d=>{
+      const fx=(d.response||[]).filter(f=>['FT','AET','PEN'].includes(f.fixture.status.short));
+      const el2=document.getElementById(`ov-qual-${teamId}`);
+      if(!fx.length){el2.innerHTML='<div class="empty-state">No qualifying data.</div>';return;}
+      let w=0,dr=0,l=0,gf=0,ga=0;
+      fx.forEach(f=>{const home=f.teams.home.id===teamId;const ms=home?f.goals.home:f.goals.away,os=home?f.goals.away:f.goals.home;gf+=ms||0;ga+=os||0;if(ms>os)w++;else if(ms===os)dr++;else l++;});
+      el2.innerHTML=`<div style="display:flex;gap:16px;margin-bottom:8px;">
+        <div class="hero-stat"><div class="val" style="font-size:20px;">${fx.length}</div><div class="lbl">Played</div></div>
+        <div class="hero-stat"><div class="val" style="font-size:20px;">${w}</div><div class="lbl">W</div></div>
+        <div class="hero-stat"><div class="val" style="font-size:20px;">${dr}</div><div class="lbl">D</div></div>
+        <div class="hero-stat"><div class="val" style="font-size:20px;">${l}</div><div class="lbl">L</div></div>
+        <div class="hero-stat"><div class="val" style="font-size:20px;">${gf}:${ga}</div><div class="lbl">Goals</div></div>
+      </div><div style="font-size:11px;color:var(--text3)">${currentTeamConf} qualifying · ${qSeason}</div>`;
+    }).catch(()=>{ document.getElementById(`ov-qual-${teamId}`).innerHTML='<div class="empty-state">Data unavailable.</div>'; });
+  } else {
+    document.getElementById(`ov-qual-${teamId}`).innerHTML='<div class="empty-state">Host nation — auto-qualified.</div>';
+    document.getElementById(`ov-tsc-${teamId}`).innerHTML='<div class="empty-state">Host nation — auto-qualified.</div>';
+  }
+
+  // Manager
+  apiFetch(`/coachs?team=${teamId}`).then(d=>{
+    const coach=d.response?.[0];
+    const el2=document.getElementById(`ov-mgr-${teamId}`);
+    if(!coach){el2.innerHTML='<div class="empty-state">Manager data unavailable.</div>';return;}
+    el2.innerHTML=`<div style="display:flex;align-items:center;gap:12px;">
+      <img src="${coach.photo}" width="48" height="48" style="border-radius:50%;object-fit:cover;background:var(--bg3)" onerror="this.style.opacity=0.3"/>
+      <div>
+        <div style="font-size:15px;font-weight:700;">${coach.name}</div>
+        <div style="font-size:12px;color:var(--text2);">${coach.nationality||''}</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:2px;">Age ${coach.age||'?'}</div>
+      </div>
+    </div>`;
+  }).catch(()=>{});
+}
+
+// SQUAD TAB
+function renderSquadTab(teamId) {
+  const el=document.getElementById('tab-squad');
+  el.innerHTML='<div class="loading-state"><div class="spinner"></div></div>';
+  apiFetch(`/players/squads?team=${teamId}`).then(d=>{
+    const players=d.response?.[0]?.players||[];
+    if(!players.length){el.innerHTML='<div class="empty-state">Squad not available.</div>';return;}
+    const posOrder={Goalkeeper:0,Defender:1,Midfielder:2,Attacker:3};
+    const posTag={Goalkeeper:'GK',Defender:'DEF',Midfielder:'MID',Attacker:'FWD'};
+    const posCls={Goalkeeper:'pos-gk',Defender:'pos-df',Midfielder:'pos-mf',Attacker:'pos-fw'};
+    const sorted=[...players].sort((a,b)=>(posOrder[a.position]||3)-(posOrder[b.position]||3));
+    el.innerHTML=`<div class="card">
+      <h3>Official 26-man squad</h3>
+      <div class="squad-list">${sorted.map(p=>{
+        const pt=posTag[p.position]||p.position;
+        const pc=posCls[p.position]||'pos-mf';
+        const age=p.age||(p.birth?.date?Math.floor((Date.now()-new Date(p.birth.date))/31557600000):'?');
+        return `<div class="squad-player">
+          <img src="${p.photo}" onerror="this.style.opacity=0.2" />
+          <span class="pos-tag ${pc}">${pt}</span>
+          <span class="sq-num">${p.number||''}</span>
+          <span class="sq-name">${p.name}</span>
+          <span class="sq-meta">${age}y</span>
+        </div>`;
+      }).join('')}</div>
+    </div>`;
+  }).catch(()=>{ el.innerHTML='<div class="empty-state" style="color:var(--red)">Error loading squad.</div>'; });
+}
+
+// MANAGER TAB
+function renderManagerTab(teamId) {
+  const el=document.getElementById('tab-manager');
+  el.innerHTML='<div class="loading-state"><div class="spinner"></div></div>';
+  apiFetch(`/coachs?team=${teamId}`).then(d=>{
+    const coach=d.response?.[0];
+    if(!coach){el.innerHTML='<div class="empty-state">Manager data not available.</div>';return;}
+    const career=(coach.career||[]).slice().reverse();
+    const appointed=coach.career?.find(c=>c.team?.id===teamId);
+    el.innerHTML=`<div class="two-col">
+      <div class="card">
+        <h3>Head coach</h3>
+        <div class="manager-card">
+          <img class="manager-photo" src="${coach.photo}" onerror="this.style.opacity=0.2"/>
+          <div class="manager-info">
+            <h4>${coach.name}</h4>
+            <p>🌍 ${coach.nationality||'—'}</p>
+            <p>🎂 Age ${coach.age||'?'}</p>
+            ${appointed?`<p style="margin-top:6px;font-size:12px;color:var(--text3);">Appointed ${appointed.start||'?'}</p>`:''}
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Career history</h3>
+        <div class="manager-career">${career.slice(0,12).map(c=>`<div class="career-row">
+          <span class="career-club">${c.team?.name||'—'}</span>
+          <span class="career-years">${c.start||'?'} – ${c.end||'present'}</span>
+        </div>`).join('')}</div>
+      </div>
+    </div>`;
+  }).catch(()=>{ el.innerHTML='<div class="empty-state" style="color:var(--red)">Error loading manager data.</div>'; });
+}
+
+// QUALIFYING TAB
+function renderQualifyingTab(teamId, teamName) {
+  const el=document.getElementById('tab-qualifying');
+  if(!currentTeamConf){
+    el.innerHTML=`<div class="card"><div class="empty-state">${teamName} qualified automatically as a host nation.</div></div>`;
+    return;
+  }
+  el.innerHTML='<div class="loading-state"><div class="spinner"></div></div>';
+  const qId=QUAL_LEAGUES[currentTeamConf], qSeason=CONF_SEASON[currentTeamConf];
+  Promise.all([
+    apiFetch(`/fixtures?league=${qId}&season=${qSeason}&team=${teamId}`),
+    apiFetch(`/players/topscorers?league=${qId}&season=${qSeason}&team=${teamId}`)
+  ]).then(([fxD, scD])=>{
+    const fx=(fxD.response||[]).sort((a,b)=>new Date(a.fixture.date)-new Date(b.fixture.date));
+    const scorers=scD.response||[];
+    const FT_S=['FT','AET','PEN'];
+    if(!fx.length){el.innerHTML='<div class="card"><div class="empty-state">No qualifying data found for this team.</div></div>';return;}
+    // Calc record
+    let w=0,dr=0,l=0,gf=0,ga=0;
+    const played=fx.filter(f=>FT_S.includes(f.fixture.status.short));
+    played.forEach(f=>{
+      const home=f.teams.home.id===teamId;
+      const ms=home?f.goals.home:f.goals.away,os=home?f.goals.away:f.goals.home;
+      gf+=ms||0;ga+=os||0;
+      if(ms>os)w++;else if(ms===os)dr++;else l++;
+    });
+    el.innerHTML=`<div class="cards-grid">
+      <div class="card" style="grid-column:1/-1">
+        <h3>${currentTeamConf} qualifying · Season ${qSeason}</h3>
+        <div style="display:flex;gap:20px;margin-bottom:18px;flex-wrap:wrap;">
+          <div class="hero-stat"><div class="val" style="font-size:22px;">${played.length}</div><div class="lbl">Played</div></div>
+          <div class="hero-stat"><div class="val" style="font-size:22px;">${w}</div><div class="lbl">Won</div></div>
+          <div class="hero-stat"><div class="val" style="font-size:22px;">${dr}</div><div class="lbl">Drawn</div></div>
+          <div class="hero-stat"><div class="val" style="font-size:22px;">${l}</div><div class="lbl">Lost</div></div>
+          <div class="hero-stat"><div class="val" style="font-size:22px;">${gf}</div><div class="lbl">GF</div></div>
+          <div class="hero-stat"><div class="val" style="font-size:22px;">${ga}</div><div class="lbl">GA</div></div>
+          <div class="hero-stat"><div class="val" style="font-size:22px;">${gf-ga>=0?'+':''}${gf-ga}</div><div class="lbl">GD</div></div>
+        </div>
+        <div>${fx.map(f=>{
+          const home=f.teams.home.id===teamId;
+          const opp=home?f.teams.away:f.teams.home;
+          const ms=home?f.goals.home:f.goals.away,os=home?f.goals.away:f.goals.home;
+          const isFT=FT_S.includes(f.fixture.status.short);
+          const d2=new Date(f.fixture.date);
+          const ds=d2.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+          let rc='', scoreStr='—';
+          if(isFT){scoreStr=`${ms??0}–${os??0}`;rc=ms>os?'result-w':ms<os?'result-l':'result-d';}
+          const venueTag=home?'H':'A';
+          const vtCls=home?'qual-h':'qual-a';
+          return `<div class="qual-match" onclick="loadQualDetail(${f.fixture.id},this)">
+            <span class="qual-date">${ds}</span>
+            <span class="qual-badge ${vtCls}">${venueTag}</span>
+            <img src="${opp.logo}" width="18" height="18" style="object-fit:contain"/>
+            <span style="flex:1;font-size:13px;font-weight:500;">${opp.name}</span>
+            <span class="qual-score ${rc}">${scoreStr}</span>
+            <span style="font-size:10px;color:var(--text3);">${f.league.round||''}</span>
+          </div>`;
+        }).join('')}</div>
+      </div>
+      ${scorers.length?`<div class="card">
+        <h3>Top scorers in qualifying</h3>
+        ${scorers.slice(0,8).map((s,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <span style="color:var(--text3);min-width:18px;">${i+1}</span>
+          <img src="${s.player.photo}" width="28" height="28" style="border-radius:50%;object-fit:cover" onerror="this.style.opacity=0.3"/>
+          <span style="flex:1;">${s.player.name}</span>
+          <span style="font-weight:700;color:var(--gold)">${s.statistics?.[0]?.goals?.total||0} ⚽</span>
+          <span style="color:var(--text3);font-size:11px;">${s.statistics?.[0]?.goals?.assists||0} 🎯</span>
+        </div>`).join('')}
+      </div>`:''}
+    </div>`;
+    // Load click detail for each qualifying match
+  }).catch(()=>{ el.innerHTML='<div class="empty-state" style="color:var(--red)">Error loading qualifying data.</div>'; });
+}
+
+async function loadQualDetail(fixtureId, rowEl) {
+  // Expand below the clicked row
+  const existId=`qd-${fixtureId}`;
+  const existing=document.getElementById(existId);
+  if(existing){existing.remove();return;}
+  const detDiv=document.createElement('div');
+  detDiv.id=existId;
+  detDiv.style.cssText='background:var(--bg4);border-radius:8px;padding:12px;margin:4px 0;';
+  detDiv.innerHTML='<div class="loading-state" style="min-height:60px"><div class="spinner"></div></div>';
+  rowEl.after(detDiv);
+  if(fixtureDetailCache[fixtureId]){renderQualDetail(detDiv,fixtureDetailCache[fixtureId]);return;}
+  try {
+    const [ev,lu,st]=await Promise.all([
+      apiFetch(`/fixtures/events?fixture=${fixtureId}`),
+      apiFetch(`/fixtures/lineups?fixture=${fixtureId}`),
+      apiFetch(`/fixtures/statistics?fixture=${fixtureId}`)
+    ]);
+    const detail={events:ev.response||[],lineups:lu.response||[],statistics:st.response||[]};
+    fixtureDetailCache[fixtureId]=detail;
+    renderQualDetail(detDiv,detail);
+  } catch(e){detDiv.innerHTML='<div class="empty-state" style="color:var(--red)">Error loading match detail.</div>';}
+}
+
+function renderQualDetail(el, d) {
+  el.innerHTML=`<div class="detail-tabs" style="margin-bottom:10px;">
+    <button class="detail-tab active" onclick="qTab(this,'ev')">Events</button>
+    <button class="detail-tab" onclick="qTab(this,'lu')">Lineups</button>
+    <button class="detail-tab" onclick="qTab(this,'st')">Stats</button>
+  </div>
+  <div data-qt="ev">${buildEvents(d.events)}</div>
+  <div data-qt="lu" style="display:none;">${buildLineups(d.lineups)}</div>
+  <div data-qt="st" style="display:none;">${buildStats(d.statistics)}</div>`;
+}
+function qTab(btn,tab){
+  const wrap=btn.closest('div').parentElement;
+  wrap.querySelectorAll('[data-qt]').forEach(el=>el.style.display=el.dataset.qt===tab?'block':'none');
+  btn.closest('.detail-tabs').querySelectorAll('.detail-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// FRIENDLIES TAB
+function renderFriendliesTab(teamId) {
+  const el=document.getElementById('tab-friendlies');
+  el.innerHTML='<div class="loading-state"><div class="spinner"></div></div>';
+  // Friendlies league ID = 10 in API-Football
+  Promise.all([
+    apiFetch(`/fixtures?league=10&season=2025&team=${teamId}`),
+    apiFetch(`/fixtures?league=10&season=2026&team=${teamId}`)
+  ]).then(([d25,d26])=>{
+    const fx=[...(d25.response||[]),...(d26.response||[])]
+      .filter(f=>['FT','AET','PEN','NS'].includes(f.fixture.status.short))
+      .sort((a,b)=>new Date(b.fixture.date)-new Date(a.fixture.date))
+      .slice(0,20);
+    if(!fx.length){el.innerHTML='<div class="card"><div class="empty-state">No recent friendlies found.</div></div>';return;}
+    const FT_S=['FT','AET','PEN'];
+    el.innerHTML=`<div class="card">
+      <h3>Recent international friendlies (2025–26)</h3>
+      ${fx.map(f=>{
+        const home=f.teams.home.id===teamId;
+        const opp=home?f.teams.away:f.teams.home;
+        const ms=home?f.goals.home:f.goals.away,os=home?f.goals.away:f.goals.home;
+        const isFT=FT_S.includes(f.fixture.status.short);
+        const d2=new Date(f.fixture.date);
+        const ds=d2.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+        let rc='',scoreStr=d2.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+        if(isFT){scoreStr=`${ms??0}–${os??0}`;rc=ms>os?'result-w':ms<os?'result-l':'result-d';}
+        return `<div class="friendly-row">
+          <span style="font-size:11px;color:var(--text3);min-width:80px;">${ds}</span>
+          <span style="font-size:11px;color:var(--text3);min-width:20px;">${home?'H':'A'}</span>
+          <img src="${opp.logo}" width="18" height="18" style="object-fit:contain"/>
+          <span style="flex:1;font-size:13px;font-weight:500;">${opp.name}</span>
+          <span class="${rc}" style="font-weight:${isFT?'700':'400'};font-size:13px;">${scoreStr}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).catch(()=>{ el.innerHTML='<div class="empty-state" style="color:var(--red)">Error loading friendlies.</div>'; });
+}
+
+// WC FIXTURES TAB (full detail — same as main fixtures but team-filtered)
+function renderWCFixturesTab(teamId) {
+  const el=document.getElementById('tab-wc-fixtures');
+  el.innerHTML='<div class="loading-state"><div class="spinner"></div></div>';
+  apiFetch(`/fixtures?league=${LEAGUE}&season=${SEASON}&team=${teamId}`).then(d=>{
+    const fx=(d.response||[]).sort((a,b)=>new Date(a.fixture.date)-new Date(b.fixture.date));
+    if(!fx.length){el.innerHTML='<div class="card"><div class="empty-state">No WC fixtures found yet.</div></div>';return;}
+    const FT_S=['FT','AET','PEN'];
+    const LIVE_S=['1H','HT','2H','ET','P'];
+    el.innerHTML=`<div class="card">
+      <h3>World Cup 2026 · all matches</h3>
+      <div class="fixtures-list">${fx.map(f=>{
+        const home=f.teams.home.id===teamId;
+        const opp=home?f.teams.away:f.teams.home;
+        const ms=home?f.goals.home:f.goals.away,os=home?f.goals.away:f.goals.home;
+        const s=f.fixture.status.short;
+        const isFT=FT_S.includes(s),isLive=LIVE_S.includes(s);
+        const d2=new Date(f.fixture.date);
+        const ds=d2.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+        let scoreStr='',rc='',badge='';
+        if(isFT){scoreStr=`${ms??0}–${os??0}`;rc=ms>os?'result-w':ms<os?'result-l':'result-d';badge='<span class="fixture-badge badge-ft">FT</span>';}
+        else if(isLive){scoreStr=`${ms??0}–${os??0}`;badge=`<span class="fixture-badge badge-live">● LIVE</span>`;}
+        else{scoreStr=d2.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});badge='<span class="fixture-badge badge-ns">Upcoming</span>';}
+        return `<div class="fixture-card" onclick="toggleFixture(${f.fixture.id},this)">
+          <div class="fixture-top">
+            <div class="fixture-date">${ds}<br><span style="font-size:10px;color:var(--text3)">${f.league.round}</span></div>
+            <div class="fixture-teams">
+              <div class="fixture-team">
+                <img class="team-logo" src="${f.teams.home.logo}" onerror="this.style.opacity=0"/>
+                <span class="fixture-team-name">${f.teams.home.name}</span>
+              </div>
+              <div class="fixture-score ${isFT||isLive?'':'ns'} ${rc}">${scoreStr}</div>
+              <div class="fixture-team" style="flex-direction:row-reverse">
+                <img class="team-logo" src="${f.teams.away.logo}" onerror="this.style.opacity=0"/>
+                <span class="fixture-team-name">${f.teams.away.name}</span>
+              </div>
+            </div>
+            ${badge}
+          </div>
+          <div class="fixture-detail" id="fd-${f.fixture.id}" style="display:none;"></div>
+        </div>`;
+      }).join('')}
+      </div>
+    </div>`;
+  }).catch(()=>{ el.innerHTML='<div class="empty-state" style="color:var(--red)">Error loading fixtures.</div>'; });
+}
+
+// ── NAV ───────────────────────────────────────────────────────────────────
+function showSection(id) {
+  document.getElementById('team-view').style.display='none';
+  document.querySelectorAll('.section').forEach(s=>{s.classList.remove('active');s.style.display='';});
+  document.getElementById(`section-${id}`).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    b.classList.toggle('active', b.getAttribute('onclick')?.includes(`'${id}'`));
+  });
+  // Re-render fixtures when switching to that tab so loading state clears properly
+  if (id === 'fixtures') renderFixtures();
+}
+
+function setStatus(state, text) {
+  document.getElementById('status-dot').className='status-dot'+(state==='loading'?' loading':state==='error'?' error':'');
+  document.getElementById('status-text').textContent=text;
+}
+
+function esc(s){ return (s||'').replace(/'/g,"\\'"); }
+</script>
+</body>
+</html>
